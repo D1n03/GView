@@ -26,13 +26,23 @@ GVIEW_PLUGIN_ENTRY_POINTS
         return new PNG::PNGFile();
     }
 
+    void CreateBufferView(Reference<GView::View::WindowInterface> win, Reference<PNG::PNGFile> png)
+    {
+        BufferViewer::Settings settings;
+        png->UpdateBufferViewZones(settings);
+        settings.SetPositionToColorCallback(png.ToBase<BufferViewer::PositionToColorInterface>());
+        png->selectionZoneInterface = win->GetSelectionZoneInterfaceFromViewerCreation(settings);
+    }
+
     PLUGIN_EXPORT bool PopulateWindow(Reference<GView::View::WindowInterface> win)
     {
         auto png = win->GetObject()->GetContentType<PNG::PNGFile>();
         png->Update();
 
-        BufferViewer::Settings settings;
-        win->CreateViewer(settings);
+        CreateBufferView(win, png);
+
+        win->AddPanel(Pointer<TabPage>(new PNG::Panels::Information(png)), true);
+        win->AddPanel(Pointer<TabPage>(new PNG::Panels::Chunks(png, win)), false);
 
         return true;
     }

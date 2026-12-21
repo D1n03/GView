@@ -10,6 +10,8 @@
 
 namespace GView::Type::PNG
 {
+inline GView::StandardPanelKeys PANEL_KEYS;
+
 constexpr uint64 PNG_SIGNATURE      = 0x0A1A0A0D474E5089ULL;
 constexpr uint32 PNG_SIGNATURE_SIZE = 8;
 
@@ -199,7 +201,7 @@ struct Issue {
     std::string text;
 };
 
-class PNGFile : public TypeInterface
+class PNGFile : public TypeInterface, public View::BufferViewer::PositionToColorInterface
 {
   public:
     std::vector<Chunk> chunks;
@@ -245,6 +247,11 @@ class PNGFile : public TypeInterface
     static std::string_view GetChunkCategoryName(ChunkCategory category);
     static std::string_view GetChunkDescription(uint32 type);
 
+    Reference<GView::Utils::SelectionZoneInterface> selectionZoneInterface;
+    void UpdateBufferViewZones(GView::View::BufferViewer::Settings& settings);
+    const Chunk* GetChunkAt(uint64 offset) const;
+    bool GetColorForBuffer(uint64 offset, BufferView buf, GView::View::BufferViewer::BufferColor& result) override;
+
     std::string_view GetTypeName() override
     {
         return "PNG";
@@ -254,7 +261,21 @@ class PNGFile : public TypeInterface
     }
     bool UpdateKeys(KeyboardControlsInterface* interface) override
     {
+        PANEL_KEYS.Register(interface, true, false);
         return true;
+    }
+    uint32 GetSelectionZonesCount() override
+    {
+        CHECK(selectionZoneInterface.IsValid(), 0, "");
+        return selectionZoneInterface->GetSelectionZonesCount();
+    }
+    TypeInterface::SelectionZone GetSelectionZone(uint32 index) override
+    {
+        static auto d = TypeInterface::SelectionZone{ 0, 0 };
+        CHECK(selectionZoneInterface.IsValid(), d, "");
+        CHECK(index < selectionZoneInterface->GetSelectionZonesCount(), d, "");
+
+        return selectionZoneInterface->GetSelectionZone(index);
     }
     GView::Utils::JsonBuilderInterface* GetSmartAssistantContext(const std::string_view& prompt, std::string_view displayPrompt) override;
 
@@ -270,4 +291,44 @@ class PNGFile : public TypeInterface
     void ParseTRNS(const Chunk& chunk);
     void ParseText(const Chunk& chunk, uint32 index);
 };
+
+namespace Panels
+{
+    class Information : public AppCUI::Controls::TabPage
+    {
+        Reference<PNGFile> png;
+        Reference<AppCUI::Controls::ListView> general;
+        Reference<AppCUI::Controls::ListView> issues;
+
+        void UpdateGeneralInformation();
+        void UpdateIssues();
+        void RecomputePanelsPositions();
+
+      public:
+        Information(Reference<PNGFile> png);
+
+        void Update();
+        void OnAfterResize(int newWidth, int newHeight) override
+        {
+            RecomputePanelsPositions();
+        }
+    };
+
+    class Chunks : public AppCUI::Controls::TabPage
+    {
+        Reference<PNGFile> png;
+        Reference<GView::View::WindowInterface> win;
+        Reference<AppCUI::Controls::ListView> list;
+
+        void GoToSelectedChunk();
+        void SelectCurrentChunk();
+
+      public:
+        Chunks(Reference<PNGFile> png, Reference<GView::View::WindowInterface> win);
+
+        void Update();
+        bool OnUpdateCommandBar(AppCUI::Application::CommandBar& commandBar) override;
+        bool OnEvent(Reference<Control> ctrl, Event evnt, int controlID) override;
+    };
+} // namespace Panels
 } // namespace GView::Type::PNG
