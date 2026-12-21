@@ -12,8 +12,9 @@ constexpr std::array<uint32, 256> CRC_TABLE = []() {
     std::array<uint32, 256> table{};
     for (uint32 n = 0; n < 256; n++) {
         uint32 c = n;
-        for (uint32 k = 0; k < 8; k++)
+        for (uint32 k = 0; k < 8; k++) {
             c = (c & 1) ? (0xEDB88320U ^ (c >> 1)) : (c >> 1);
+        }
         table[n] = c;
     }
     return table;
@@ -21,8 +22,9 @@ constexpr std::array<uint32, 256> CRC_TABLE = []() {
 
 inline uint32 UpdateCrc(uint32 crc, const uint8* data, size_t size)
 {
-    for (size_t i = 0; i < size; i++)
+    for (size_t i = 0; i < size; i++) {
         crc = CRC_TABLE[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
+    }
     return crc;
 }
 
@@ -323,29 +325,33 @@ void PNGFile::ParseChunk(uint32 index, uint32 previousType)
         ParsePLTE(chunk);
         break;
     case ChunkType::IDAT:
-        if (idatCount > 0 && previousType != ChunkType::IDAT)
+        if (idatCount > 0 && previousType != ChunkType::IDAT) {
             AddIssue(IssueType::Error, tmp.Format("IDAT chunk at offset 0x%llX is not consecutive with the previous IDAT chunks", chunk.offset));
+        }
         idatCount++;
         idatTotalSize += chunk.length;
         break;
     case ChunkType::IEND:
         hasIEND = true;
-        if (chunk.length != 0)
+        if (chunk.length != 0) {
             AddIssue(IssueType::Warning, tmp.Format("IEND chunk carries %u byte(s) of data (it should be empty)", chunk.length));
+        }
         break;
     case ChunkType::tRNS:
         ParseTRNS(chunk);
         break;
     case ChunkType::gAMA: {
         uint32 value = 0;
-        if (ReadFixedSizeChunk(chunk, &value, sizeof(value)))
+        if (ReadFixedSizeChunk(chunk, &value, sizeof(value))) {
             gamma = Endian::BigToNative(value);
+        }
         break;
     }
     case ChunkType::sRGB: {
         uint8 value = 0;
-        if (ReadFixedSizeChunk(chunk, &value, sizeof(value)))
+        if (ReadFixedSizeChunk(chunk, &value, sizeof(value))) {
             srgbIntent = value;
+        }
         break;
     }
     case ChunkType::iCCP: {
@@ -384,8 +390,9 @@ void PNGFile::ParseChunk(uint32 index, uint32 previousType)
         break;
     case ChunkType::acTL: {
         ACTL value{};
-        if (idatCount > 0)
+        if (idatCount > 0) {
             AddIssue(IssueType::Warning, "acTL chunk after the image data (APNG decoders will show a static image)");
+        }
         if (ReadFixedSizeChunk(chunk, &value, sizeof(value))) {
             value.numFrames = Endian::BigToNative(value.numFrames);
             value.numPlays  = Endian::BigToNative(value.numPlays);
