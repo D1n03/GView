@@ -11,5 +11,5 @@ The following pages describe selected plugins and their references:
    macho
    prefetch
 
-Other supported types include PE, ELF, BMP, ICO, LNK, JOB, MAM, ISO, PCAP, CSV, PDF, ZIP, and more.
+Other supported types include PE, ELF, BMP, ICO, PNG, LNK, JOB, MAM, ISO, PCAP, CSV, PDF, ZIP, and more.
 See the main README for a full table of data identifier plugins.
